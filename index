@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trainer Pro</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --- ESTILOS GERAIS --- */
+        :root {
+            --primary: #0b2e5f; 
+            --bg-body: #f4f7fb;
+            --white: #ffffff;
+            --text-dark: #1f2937;
+            --danger: #ef4444;
+            --success: #10b981;
+            --radius-card: 16px;
+            --radius-pill: 50px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-body); color: var(--text-dark); padding-bottom: 90px; }
+
+        .app-header {
+            background-color: var(--primary); color: var(--white); padding: 1rem 1.2rem;
+            position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        
+        .bottom-nav { 
+            position: fixed; bottom: 0; width: 100%; 
+            background-color: var(--primary); 
+            display: flex; justify-content: space-around; padding: 12px 0; z-index: 900; 
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-logo { font-weight: 700; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        .student-capsule {
+            background-color: rgba(255,255,255,0.15); padding: 6px 16px; border-radius: var(--radius-pill);
+            font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.2); white-space: nowrap; cursor: pointer;
+        }
+
+        .screen { display: none; padding: 20px; max-width: 600px; margin: 0 auto; animation: fadeIn 0.3s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--white); border-radius: var(--radius-card); padding: 1.2rem;
+            box-shadow: var(--shadow); margin-bottom: 20px; border: 1px solid #e5e7eb;
+        }
+
+        .label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; margin-left: 5px; margin-top: 10px; }
+        .parq-label { display: block; font-size: 0.8rem; font-weight: 500; color: #4b5563; margin-bottom: 4px; margin-left: 2px; margin-top: 12px; line-height: 1.3; }
+        .section-title { font-size: 1rem; font-weight: 800; color: var(--text-dark); margin-top: 25px; margin-bottom: 10px; border-bottom: 2px solid #f3f4f6; padding-bottom: 5px; }
+
+        .input-oval {
+            width: 100%; padding: 14px 20px; border-radius: var(--radius-pill); border: 1px solid #e5e7eb;
+            background-color: #f3f4f6; font-size: 1rem; outline: none; transition: 0.2s; margin-bottom: 5px;
+        }
+        .input-std { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; margin-bottom: 5px; background: #fff; font-size: 0.95rem; }
+        .input-row { display: flex; gap: 10px; }
+        
+        .btn {
+            width: 100%; padding: 14px; border-radius: var(--radius-pill); border: none;
+            font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            gap: 8px; transition: 0.2s; margin-bottom: 10px;
+        }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-secondary { background-color: white; border: 2px solid #e5e7eb; color: var(--text-dark); }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-small { padding: 6px 12px; font-size: 0.8rem; border-radius: 20px; width: auto; margin-bottom: 0; }
+
+        .source-item { padding: 10px 15px; border-bottom: 1px solid #f3f4f6; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Editores de Treino e Sessão */
+        .editor-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+        .editor-header { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; font-size: 0.75rem; color: #666; font-weight: bold; margin-bottom: 5px; }
+        .editor-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .input-mini { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ccc; text-align: center; }
+
+        .session-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .session-table th { font-size: 0.8rem; color: #666; text-align: center; padding: 5px; }
+        .input-cell { width: 100%; padding: 8px; text-align: center; border-radius: 20px; border: 1px solid #ddd; background: #f9f9f9; }
+
+        .history-tabs { display: flex; gap: 10px; margin-bottom: 20px; background: #e5e7eb; padding: 5px; border-radius: var(--radius-pill); }
+        .h-tab { flex: 1; border: none; background: transparent; padding: 10px; border-radius: var(--radius-pill); cursor: pointer; font-weight: 600; color: #666; }
+        .h-tab.active { background: var(--white); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .timeline-item { border-left: 4px solid var(--primary); cursor: pointer; margin-bottom: 15px; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; display: none; align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 95%; max-width: 500px; padding: 25px; border-radius: 20px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .close-modal-btn { position: absolute; right: 20px; top: 15px; font-size: 1.5rem; background: none; border: none; cursor: pointer; color: #666; }
+
+        .chips-container { display: flex; gap: 10px; overflow-x: auto; padding: 5px 2px 15px 2px; margin-bottom: 5px; scrollbar-width: none; }
+        .chips-container::-webkit-scrollbar { display: none; }
+        .chip { padding: 8px 16px; border-radius: 50px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; cursor: pointer; border: 1px solid #e5e7eb; background-color: #fff; color: #4b5563; }
+        .chip.active { background-color: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        .app-footer { text-align: center; font-size: 0.75rem; color: #9ca3af; padding: 20px 0 10px 0; width: 100%; }
+        
+        .nav-item { background: none; border: none; color: rgba(255,255,255,0.5); font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; }
+        .nav-item.active { color: white; font-weight: bold; }
+        .nav-item i { font-size: 1.5rem; margin-bottom: 2px; }
+
+        /* CRONOMETRO WIDGET FLUTUANTE (Restaurado para o original) */
+        .stopwatch-widget {
+            position: fixed; top: 70px; right: 15px; width: 180px;
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(5px);
+            border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 1000;
+            border: 1px solid #e5e7eb; overflow: hidden; display: none; transition: all 0.3s ease;
+        }
+        .stopwatch-widget.minimized { width: 60px; height: 40px; }
+        .stopwatch-widget.minimized .sw-body, .stopwatch-widget.minimized .sw-laps { display: none; }
+        
+        .sw-header { background: var(--primary); color: white; padding: 8px; font-size: 0.8rem; font-weight: bold; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .sw-body { padding: 10px; text-align: center; }
+        .sw-time { font-size: 1.8rem; font-weight: 800; color: #333; font-variant-numeric: tabular-nums; line-height: 1; margin-bottom: 10px; }
+        .sw-controls { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
+        .sw-btn { border: none; border-radius: 4px; padding: 5px 8px; font-size: 0.7rem; font-weight: 600; color: white; cursor: pointer; }
+        .sw-btn-start { background-color: var(--success); }
+        .sw-btn-lap { background-color: #f59e0b; }
+        .sw-btn-reset { background-color: var(--danger); }
+        .sw-laps { max-height: 100px; overflow-y: auto; background: #f9fafb; border-top: 1px solid #eee; font-size: 0.75rem; padding: 5px; }
+        .lap-item { display: flex; justify-content: space-between; padding: 2px 5px; border-bottom: 1px solid #eee; color: #555; }
+
+        /* RPE / PSE */
+        .rpe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; }
+        .rpe-btn { padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: white; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .rpe-low { background-color: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+        .rpe-mid { background-color: #fef3c7; color: #92400e; border-color: #fde68a; }
+        .rpe-high { background-color: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .rpe-max { background-color: #7f1d1d; color: white; border-color: #7f1d1d; }
+        .pse-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; margin-left: 5px; }
+
+        /* GRÁFICOS & RELATÓRIOS */
+        .chart-block { margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #eee; page-break-inside: avoid; }
+        .chart-block h3 { color: var(--primary); font-size: 1.1rem; margin-bottom: 10px; border-left: 4px solid var(--primary); padding-left: 10px; }
+        .stats-bar { display: flex; justify-content: space-between; background: #f8fafc; border-radius: 12px; padding: 10px 15px; margin-bottom: 15px; font-size: 0.85rem; border: 1px solid #e2e8f0; }
+        .stat-group { display: flex; flex-direction: column; align-items: flex-start; }
+        .stat-label { font-size: 0.65rem; color: #64748b; font-weight: 600; text-transform: uppercase; }
+        .stat-value { font-weight: 800; font-size: 0.95rem; color: #334155; }
+        .trend-up { color: #10b981; } .trend-down { color: #f59e0b; } .trend-neutral { color: #64748b; }
+
+        .glossary-box { background: #f0f9ff; border: 1px solid #e0f2fe; color: #0c4a6e; padding: 15px; border-radius: 12px; margin-bottom: 25px; font-size: 0.85rem; page-break-inside: avoid; }
+        .glossary-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 8px; display:flex; align-items:center; gap:6px; color: var(--primary); }
+        .glossary-item { margin-bottom: 6px; line-height: 1.4; }
+
+        .analysis-card { background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%); border: 1px solid #bbf7d0; border-radius: 12px; padding: 20px; margin-top: 30px; page-break-inside: avoid; }
+        .analysis-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #166534; }
+        .analysis-title { font-weight: 800; font-size: 1.1rem; }
+        .analysis-text { font-size: 0.9rem; line-height: 1.6; color: #374151; text-align: justify; }
+        .highlight-text { font-weight: bold; color: var(--primary); background: rgba(0,0,0,0.05); padding: 0 4px; border-radius: 4px; }
+        
+        /* PALETA */
+        .color-palette-container { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 15px; justify-content: flex-start; }
+        .color-option { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .color-option.selected { border: 2px solid #333; transform: scale(1.15); box-shadow: 0 0 0 2px white inset; }
+
+        #pdf-header-container { display: none; margin-bottom: 20px; border-bottom: 2px solid var(--primary); padding-bottom: 15px; }
+
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="header-logo" id="app-title" onclick="editProfessionalName()">Trainer Pro <i class="ph ph-pencil-simple" style="font-size:0.9rem; opacity:0.7;"></i></div>
+        <div class="student-capsule" id="header-student" onclick="nav('students', document.querySelector('.nav-item'))">Aluno: Selecionar</div>
+    </header>
+
+    <div id="floating-stopwatch" class="stopwatch-widget">
+        <div class="sw-header" onclick="toggleMinMaxSW()">
+            <span><i class="ph ph-timer"></i> Cronômetro</span>
+            <i class="ph ph-minus" id="sw-min-icon"></i>
+        </div>
+        <div class="sw-body">
+            <div class="sw-time" id="sw-display">00:00</div>
+            <div class="sw-controls">
+                <button class="sw-btn sw-btn-start" id="sw-btn-toggle" onclick="toggleTimer()">Iniciar</button>
+                <button class="sw-btn sw-btn-lap" onclick="lapTimer()">Volta</button>
+                <button class="sw-btn sw-btn-reset" onclick="resetTimer()">Zerar</button>
+            </div>
+        </div>
+        <div id="sw-laps" class="sw-laps"></div>
+    </div>
+
+    <div id="screen-students" class="screen active">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h1 style="font-size:1.6rem; font-weight:800; color:var(--primary); margin:0;">Meus Alunos</h1>
+            <button class="btn-primary" style="width:auto; padding:8px 16px; border-radius:20px;" onclick="openNewStudentModal()">+ Novo</button>
+        </div>
+        <div id="students-list-container"></div>
+        <div class="app-footer">Aplicativo desenvolvido por Felipe Lisboa</div>
+    </div>
+
+    <div id="screen-workouts" class="screen">
+        <h1 style="font-size:1.6rem; font-weight:800; color:var(--primary);">Rotinas</h1>
+        <div class="card" style="border-top: 4px solid var(--primary);">
+            <label class="label">Nome da Rotina</label>
+            <input type="text" id="w-name" class="input-oval" placeholder="Ex: ROTINA A">
+            <label class="label">Adicionar Exercícios</label>
+            <div style="border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; margin-bottom:20px;">
+                <input type="text" id="ex-filter-input" placeholder="Buscar..." class="input-oval" style="margin:0; padding:10px; border:none; border-bottom:1px solid #eee;">
+                <div id="exercise-source-list" style="max-height:180px; overflow-y:auto; background:#fff;"></div>
+            </div>
+            
+            <div id="temp-workout-list" style="margin-bottom:15px;"></div>
+            
+            <button id="btn-save-workout" class="btn btn-primary" onclick="saveWorkout()">Salvar Rotina</button>
+            <button id="btn-cancel-edit" class="btn btn-secondary" style="display:none;" onclick="cancelEditWorkout()">Cancelar Edição</button>
+        </div>
+        
+        <div id="workouts-list-container"></div>
+        <div class="app-footer">Aplicativo desenvolvido por Felipe Lisboa</div>
+    </div>
+
+    <div id="screen-sessions" class="screen">
+        <h1 style="font-size:1.6rem; font-weight:800; color:var(--primary);">Sessão</h1>
+        <div class="card" id="card-start-session">
+            <label class="label">Selecionar Rotina</label>
+            <select id="session-workout-select" class="input-oval"></select>
+            <label class="label">Data</label>
+            <input type="date" id="session-date" class="input-oval">
+            <button class="btn btn-primary" onclick="startSession()">Iniciar Sessão</button>
+        </div>
+
+        <div id="execution-area" style="display:none;">
+            <div class="card">
+                <h3 id="exec-title" style="color:var(--primary); margin-bottom:10px;">Treino</h3>
+                <div id="execution-exercises"></div>
+            </div>
+            <button class="btn btn-success" onclick="openRPEModal()">Finalizar Sessão</button>
+            <button class="btn btn-secondary" onclick="cancelSession()">Cancelar</button>
+        </div>
+        <div class="app-footer">Aplicativo desenvolvido por Felipe Lisboa</div>
+    </div>
+
+    <div id="screen-history" class="screen">
+        <h1 style="font-size:1.6rem; font-weight:800; color:var(--primary);">Histórico</h1>
+        <div class="history-tabs">
+            <button class="h-tab active" onclick="switchTab('sessions', this)">Sessões</button>
+            <button class="h-tab" onclick="switchTab('total', this)">Relatório</button>
+        </div>
+        
+        <div id="hist-view-sessions">
+            <div id="history-filter-container" class="chips-container" style="display:none;"></div>
+            <div id="history-list"></div>
+        </div>
+        
+        <div id="hist-view-total" style="display:none;">
+            
+            <div id="pdf-header-container">
+                <h2 id="pdf-prof-name" style="color:var(--primary); margin-bottom:5px;"></h2>
+                <p id="pdf-prof-cref" style="font-size:0.9rem; color:#666;"></p>
+                <div style="margin-top:15px; background:#f3f4f6; padding:10px; border-radius:8px;">
+                    <strong>Aluno:</strong> <span id="pdf-student-name"></span><br>
+                    <strong>Relatório:</strong> <span id="pdf-date-range"></span>
+                </div>
+            </div>
+
+            <div id="report-controls" class="card">
+                <label class="label">Período</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="date" id="rep-start" class="input-std">
+                    <input type="date" id="rep-end" class="input-std">
+                </div>
+                
+                <div id="report-filter-container" class="chips-container" style="display:none; margin-top:15px; margin-bottom:5px;"></div>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="btn btn-primary" style="flex:1;" onclick="generateReport()">Gerar Gráficos</button>
+                    <button class="btn btn-secondary" style="flex:1;" onclick="exportReportPDF()"><i class="ph ph-file-pdf" style="margin-right:5px;"></i> Exportar PDF</button>
+                </div>
+            </div>
+
+            <div id="report-results" style="background:#fff; padding:10px; border-radius:16px;"></div>
+        </div>
+        <div class="app-footer">Aplicativo desenvolvido por Felipe Lisboa</div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="nav('students', this)"><i class="ph ph-users"></i>Alunos</button>
+        <button class="nav-item" onclick="nav('workouts', this)"><i class="ph ph-barbell"></i>Rotinas</button>
+        <button class="nav-item" onclick="nav('sessions', this)"><i class="ph ph-timer"></i>Sessão</button>
+        <button class="nav-item" onclick="nav('history', this)"><i class="ph ph-clock-counter-clockwise"></i>Histórico</button>
+    </nav>
+
+    <div id="modal-rpe" class="modal-overlay">
+        <div class="modal-content" style="text-align:center;">
+            <h3 style="color:var(--primary); margin-bottom:10px;">Esforço Geral (Sessão)</h3>
+            <p style="font-size:0.9rem; color:#666; margin-bottom:15px;">Como foi o treino como um todo?</p>
+            <div class="rpe-grid">
+                <button class="rpe-btn rpe-low" onclick="finishSessionWithRPE(0)">0<br><small>Repouso</small></button>
+                <button class="rpe-btn rpe-low" onclick="finishSessionWithRPE(1)">1<br><small>Muito Leve</small></button>
+                <button class="rpe-btn rpe-low" onclick="finishSessionWithRPE(2)">2<br><small>Leve</small></button>
+                <button class="rpe-btn rpe-mid" onclick="finishSessionWithRPE(3)">3<br><small>Moderado</small></button>
+                <button class="rpe-btn rpe-mid" onclick="finishSessionWithRPE(4)">4<br><small>Meio Difícil</small></button>
+                <button class="rpe-btn rpe-mid" onclick="finishSessionWithRPE(5)">5<br><small>Difícil</small></button>
+                <button class="rpe-btn rpe-high" onclick="finishSessionWithRPE(6)">6<br><small>Difícil+</small></button>
+                <button class="rpe-btn rpe-high" onclick="finishSessionWithRPE(7)">7<br><small>Muito Difícil</small></button>
+                <button class="rpe-btn rpe-high" onclick="finishSessionWithRPE(8)">8<br><small>Intenso</small></button>
+                <button class="rpe-btn rpe-max" onclick="finishSessionWithRPE(9)">9<br><small>Exaustão</small></button>
+                <button class="rpe-btn rpe-max" onclick="finishSessionWithRPE(10)">10<br><small>Falha Total</small></button>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:20px;" onclick="document.getElementById('modal-rpe').style.display='none'">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modal-new-student" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color:var(--primary); margin-bottom:15px;">Dados do Aluno e Anamnese</h3>
+            
+            <label class="label">Nome Completo</label>
+            <input type="text" id="m-name" class="input-std" placeholder="Nome">
+            
+            <div class="input-row">
+                <div style="flex:1">
+                    <label class="label">Nascimento</label>
+                    <input type="date" id="m-dob" class="input-std">
+                </div>
+                <div style="flex:1">
+                    <label class="label">Sexo</label> <select id="m-gender" class="input-std">
+                        <option value="M">Masculino</option>
+                        <option value="F">Feminino</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div style="flex:1">
+                    <label class="label">Peso (kg)</label>
+                    <input type="number" id="m-weight" class="input-std" placeholder="0.0">
+                </div>
+                <div style="flex:1">
+                    <label class="label">Altura (cm)</label>
+                    <input type="number" id="m-height" class="input-std" placeholder="000">
+                </div>
+            </div>
+
+            <label class="label">Objetivo Principal</label>
+            <input type="text" id="m-goal" class="input-std" placeholder="Ex: Hipertrofia, Emagrecimento">
+
+            <div class="section-title">Saúde & Histórico</div>
+            
+            <label class="label">Histórico de Lesões / Dores</label>
+            <textarea id="m-injuries" class="input-std" style="height:60px;" placeholder="Ex: Dor lombar, cirurgia joelho..."></textarea>
+            
+            <label class="label">Comorbidades / Doenças</label>
+            <input type="text" id="m-diseases" class="input-std" placeholder="Ex: Diabetes, Hipertensão">
+            
+            <label class="label">Medicamentos em Uso</label>
+            <input type="text" id="m-meds" class="input-std" placeholder="Ex: Losartana 50mg">
+            
+            <div class="section-title">Estilo de Vida</div>
+            
+            <div class="input-row">
+                <div style="flex:1">
+                   <label class="label">Fumante?</label>
+                   <select id="m-smoker" class="input-std">
+                       <option value="Não">Não</option>
+                       <option value="Sim">Sim</option>
+                   </select>
+                </div>
+                <div style="flex:1">
+                   <label class="label">Bebida Alcoólica?</label>
+                   <select id="m-alcohol" class="input-std">
+                       <option value="Não">Não</option>
+                       <option value="Social">Socialmente</option>
+                       <option value="Frequente">Frequente</option>
+                   </select>
+                </div>
+            </div>
+
+            <div class="section-title">PAR-Q (Prontidão para Atividade Física)</div>
+            
+            <label class="parq-label">1. Algum médico já disse que você possui algum problema de coração e que só deveria realizar atividade física supervisionado por profissionais de saúde?</label>
+            <select id="m-parq1" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <label class="parq-label">2. Você sente dores no peito quando pratica atividade física?</label>
+            <select id="m-parq2" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <label class="parq-label">3. No último mês, você sentiu dores no peito quando praticava atividade física?</label>
+            <select id="m-parq3" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <label class="parq-label">4. Você apresenta desequilíbrio devido a tontura e/ou perda de consciência?</label>
+            <select id="m-parq4" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <label class="parq-label">5. Você possui algum problema ósseo ou articular que poderia ser piorado pela atividade física?</label>
+            <select id="m-parq5" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <label class="parq-label">6. Você toma atualmente algum medicamento para pressão arterial e/ou problema de coração?</label>
+            <select id="m-parq6" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <label class="parq-label">7. Sabe de alguma outra razão pela qual você não deve praticar atividade física?</label>
+            <select id="m-parq7" class="input-std"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+
+            <div class="section-title">Outros</div>
+            <label class="label">Observações Gerais</label>
+            <textarea id="m-obs" class="input-std" style="height:60px;" placeholder="Outras informações..."></textarea>
+
+            <button class="btn btn-primary" onclick="saveStudent()">Salvar Ficha</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('modal-new-student').style.display='none'">Fechar</button>
+        </div>
+    </div>
+
+    <div id="modal-professional" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color:var(--primary); margin-bottom:15px;">Dados do Profissional</h3>
+            <label class="label">Cor da Sua Marca (App)</label>
+            <div class="color-palette-container" id="palette-container"></div>
+            <label class="label">Nome do Profissional / App</label>
+            <input type="text" id="prof-name-input" class="input-std">
+            <label class="label">Telefone Celular</label>
+            <input type="text" id="prof-phone-input" class="input-std" placeholder="(XX) 99999-9999">
+            <label class="label">Número do CREF</label>
+            <input type="text" id="prof-cref-input" class="input-std" placeholder="000000-G/UF">
+            <button class="btn btn-primary" onclick="saveProfessional()">Salvar Dados</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('modal-professional').style.display='none'">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modal-session-detail" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal-btn" onclick="document.getElementById('modal-session-detail').style.display='none'">&times;</button>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <h3 id="det-title" style="color:var(--primary); margin-bottom:5px; max-width:80%;">Detalhes</h3>
+                <span id="det-rpe-badge"></span>
+            </div>
+            <p id="det-date" style="font-size:0.9rem; color:#666; margin-bottom:15px;"></p>
+            <div style="background:#f0f9ff; padding:10px; border-radius:10px; margin-bottom:15px;">
+                <strong style="font-size:0.9rem; color:var(--primary);">Volume Load Total:</strong>
+                <div id="det-vol-load" style="font-size:1.1rem; font-weight:bold;"></div>
+                <div id="det-muscles" style="margin-top:5px;"></div>
+            </div>
+            <div id="det-exercises-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const EXERCISE_DB = [
+            { nome: "Supino Reto (Barra)", peito: 1, triceps: 0.5, ombro_ant: 0.5 },
+            { nome: "Supino Reto (Halteres)", peito: 1, triceps: 0.5, ombro_ant: 0.5 },
+            { nome: "Supino Inclinado (Barra)", peito_sup: 1, triceps: 0.5, ombro_ant: 0.5 },
+            { nome: "Supino Inclinado (Halteres)", peito_sup: 1, triceps: 0.5, ombro_ant: 0.5 },
+            { nome: "Supino Declinado (Barra)", peito_inf: 1, triceps: 0.5 },
+            { nome: "Supino Articulado (Máquina)", peito: 1, triceps: 0.5 },
+            { nome: "Crucifixo Reto (Halteres)", peito: 1 },
+            { nome: "Crucifixo Inclinado (Halteres)", peito_sup: 1 },
+            { nome: "Crossover Polia Alta", peito_inf: 1 },
+            { nome: "Crossover Polia Média", peito: 1 },
+            { nome: "Crossover Polia Baixa", peito_sup: 1 },
+            { nome: "Peck Deck (Voador)", peito: 1 },
+            { nome: "Flexão de Braços (Solo)", peito: 1, triceps: 0.5, ombro_ant: 0.5 },
+            { nome: "Puxada Alta Pronada", costas: 1, biceps: 0.5 },
+            { nome: "Puxada Alta Supinada", costas: 1, biceps: 0.8 },
+            { nome: "Remada Baixa (Triângulo)", costas: 1, biceps: 0.5 },
+            { nome: "Remada Curvada (Barra)", costas: 1, biceps: 0.5 },
+            { nome: "Remada Unilateral (Serrote)", costas: 1, biceps: 0.5 },
+            { nome: "Levantamento Terra", costas: 0.5, gluteo: 0.5, isquiotibiais: 0.5 },
+            { nome: "Agachamento Livre (Barra)", quadriceps: 1, gluteo: 0.5 },
+            { nome: "Agachamento Smith", quadriceps: 1, gluteo: 0.5 },
+            { nome: "Leg Press 45", quadriceps: 1, gluteo: 0.5 },
+            { nome: "Cadeira Extensora", quadriceps: 1 },
+            { nome: "Mesa Flexora", isquiotibiais: 1 },
+            { nome: "Stiff (Barra)", isquiotibiais: 1, gluteo: 0.5 },
+            { nome: "Desenvolvimento Militar", ombro_ant: 1, triceps: 0.5 },
+            { nome: "Desenvolvimento Halteres", ombro_ant: 1, triceps: 0.5 },
+            { nome: "Elevação Lateral", ombro_lat: 1 },
+            { nome: "Elevação Frontal", ombro_ant: 1 },
+            { nome: "Rosca Direta (Barra)", biceps: 1 },
+            { nome: "Rosca Alternada (Halteres)", biceps: 1 },
+            { nome: "Tríceps Pulley (Corda)", triceps: 1 },
+            { nome: "Tríceps Testa", triceps: 1 },
+            { nome: "Abdominal Supra", abdomen: 1 },
+            { nome: "Prancha Isométrica", abdomen: 1 }
+        ];
+        
+        // --- GERENCIAMENTO DE TEMA (CORES) ---
+        const PALETTES = [
+            '#0b2e5f', // Navy Blue (Original)
+            '#db2777', // Pink (Pedido)
+            '#059669', // Emerald
+            '#7c3aed', // Purple
+            '#dc2626', // Red
+            '#ea580c', // Orange
+            '#0891b2', // Cyan/Teal
+            '#1f2937'  // Dark/Black
+        ];
+
+        let savedColor = localStorage.getItem('prof_color') || '#0b2e5f';
+
+        function applyTheme(color) {
+            document.documentElement.style.setProperty('--primary', color);
+            // Atualiza seleção visual
+            document.querySelectorAll('.color-option').forEach(el => {
+                if(el.dataset.color === color) el.classList.add('selected');
+                else el.classList.remove('selected');
+            });
+            savedColor = color;
+        }
+
+        function renderColorPicker() {
+            const container = document.getElementById('palette-container');
+            container.innerHTML = PALETTES.map(color => `
+                <div class="color-option ${color === savedColor ? 'selected' : ''}" 
+                     style="background-color: ${color};" 
+                     data-color="${color}"
+                     onclick="applyTheme('${color}')">
+                </div>
+            `).join('');
+        }
+
+        // --- INICIALIZAÇÃO ---
+        applyTheme(savedColor);
+
+        // CRONÔMETRO ORIGINAL RESTAURADO
+        let swInterval = null;
+        let swTime = 0; 
+        let swRunning = false;
+        let swLaps = [];
+
+        function updateSWDisplay() {
+            const m = Math.floor(swTime / 60).toString().padStart(2, '0');
+            const s = (swTime % 60).toString().padStart(2, '0');
+            document.getElementById('sw-display').innerText = `${m}:${s}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('sw-btn-toggle');
+            if (swRunning) {
+                clearInterval(swInterval); swRunning = false; btn.innerText = "Iniciar";
+                btn.classList.remove('sw-btn-reset'); btn.classList.add('sw-btn-start');
+            } else {
+                swInterval = setInterval(() => { swTime++; updateSWDisplay(); }, 1000);
+                swRunning = true; btn.innerText = "Pausar";
+                btn.classList.remove('sw-btn-start'); btn.classList.add('sw-btn-reset');
+            }
+        }
+
+        function lapTimer() {
+            if (swTime === 0) return;
+            const m = Math.floor(swTime / 60).toString().padStart(2, '0');
+            const s = (swTime % 60).toString().padStart(2, '0');
+            swLaps.unshift(`${m}:${s}`); renderLaps();
+        }
+
+        function resetTimer() {
+            clearInterval(swInterval); swRunning = false; swTime = 0; swLaps = [];
+            updateSWDisplay(); renderLaps();
+            document.getElementById('sw-btn-toggle').innerText = "Iniciar";
+            document.getElementById('sw-btn-toggle').classList.add('sw-btn-start');
+        }
+
+        function renderLaps() {
+            document.getElementById('sw-laps').innerHTML = swLaps.map((l, i) => `<div class="lap-item"><span>Volta ${swLaps.length - i}</span><strong>${l}</strong></div>`).join('');
+        }
+
+        function showStopwatch() { document.getElementById('floating-stopwatch').style.display = 'block'; resetTimer(); }
+        function hideStopwatch() { document.getElementById('floating-stopwatch').style.display = 'none'; resetTimer(); }
+        function toggleMinMaxSW() {
+            const w = document.getElementById('floating-stopwatch');
+            w.classList.toggle('minimized');
+            document.getElementById('sw-min-icon').className = w.classList.contains('minimized') ? 'ph ph-plus' : 'ph ph-minus';
+        }
+
+        // APP LOGIC
+        let data = JSON.parse(localStorage.getItem('app_fixed_v12')) || { students: [], activeId: null };
+        let profName = localStorage.getItem('prof_name') || 'Profissional';
+        let profPhone = localStorage.getItem('prof_phone') || '';
+        let profCref = localStorage.getItem('prof_cref') || '';
+        let currentHistoryFilter = 'Todos';
+        let currentReportFilter = 'Todos'; 
+        
+        document.getElementById('app-title').innerHTML = `${profName} <i class="ph ph-pencil-simple" style="font-size:0.9rem; opacity:0.7;"></i>`;
+
+        function save() { localStorage.setItem('app_fixed_v12', JSON.stringify(data)); }
+        function getS() { return data.students.find(s => s.id === data.activeId); }
+        
+        function nav(scr, btn) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-'+scr).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+            if(scr !== 'sessions' && document.getElementById('execution-area').style.display === 'none') hideStopwatch();
+            if(scr === 'workouts') { renderSourceList(); renderWorkouts(); cancelEditWorkout(); }
+            if(scr === 'sessions') initSession();
+            if(scr === 'history') { currentHistoryFilter = 'Todos'; renderHistory(); }
+        }
+
+        // Student/Prof functions
+        function editProfessionalName() {
+            document.getElementById('prof-name-input').value = profName;
+            document.getElementById('prof-phone-input').value = profPhone;
+            document.getElementById('prof-cref-input').value = profCref;
+            renderColorPicker(); // Renderiza as cores
+            document.getElementById('modal-professional').style.display = 'flex';
+        }
+        function saveProfessional() {
+            const n = document.getElementById('prof-name-input').value;
+            if (n && n.trim() !== "") {
+                profName = n.trim(); profPhone = document.getElementById('prof-phone-input').value; profCref = document.getElementById('prof-cref-input').value;
+                localStorage.setItem('prof_name', profName); localStorage.setItem('prof_phone', profPhone); localStorage.setItem('prof_cref', profCref);
+                localStorage.setItem('prof_color', savedColor); // Salva a cor
+                document.getElementById('app-title').innerHTML = `${profName} <i class="ph ph-pencil-simple" style="font-size:0.9rem; opacity:0.7;"></i>`;
+                document.getElementById('modal-professional').style.display = 'none';
+            }
+        }
+
+        // --- ALUNOS (MODIFICADO) ---
+        let editingStudentId = null;
+
+        function openNewStudentModal() {
+            editingStudentId = null;
+            document.querySelectorAll('#modal-new-student input, #modal-new-student textarea, #modal-new-student select').forEach(i => i.value = '');
+            // Defaults
+            document.getElementById('m-gender').value = 'M';
+            document.getElementById('m-smoker').value = 'Não';
+            document.getElementById('m-alcohol').value = 'Não';
+            // Defaults PAR-Q
+            for(let i=1; i<=7; i++) document.getElementById('m-parq'+i).value = 'Não';
+            
+            document.getElementById('modal-new-student').style.display = 'flex';
+        }
+
+        function showStudentDetails(id) {
+            const s = data.students.find(x => x.id === id);
+            if(!s) return;
+            editingStudentId = id;
+            
+            document.getElementById('m-name').value = s.name || '';
+            document.getElementById('m-dob').value = s.dob || '';
+            document.getElementById('m-gender').value = s.gender || 'M';
+            document.getElementById('m-weight').value = s.weight || '';
+            document.getElementById('m-height').value = s.height || '';
+            document.getElementById('m-goal').value = s.goal || '';
+            document.getElementById('m-injuries').value = s.injuries || '';
+            document.getElementById('m-diseases').value = s.diseases || '';
+            document.getElementById('m-meds').value = s.meds || '';
+            document.getElementById('m-smoker').value = s.smoker || 'Não';
+            document.getElementById('m-alcohol').value = s.alcohol || 'Não';
+            document.getElementById('m-obs').value = s.obs || '';
+            
+            // Load PARQ
+            if(s.parq) {
+                for(let i=1; i<=7; i++) document.getElementById('m-parq'+i).value = s.parq['q'+i] || 'Não';
+            } else {
+                for(let i=1; i<=7; i++) document.getElementById('m-parq'+i).value = 'Não';
+            }
+
+            document.getElementById('modal-new-student').style.display = 'flex';
+        }
+
+        function saveStudent() {
+            const name = document.getElementById('m-name').value;
+            if(!name) return alert("Digite o nome!");
+
+            const parqData = {};
+            for(let i=1; i<=7; i++) parqData['q'+i] = document.getElementById('m-parq'+i).value;
+
+            const studentData = {
+                name: name,
+                dob: document.getElementById('m-dob').value,
+                gender: document.getElementById('m-gender').value,
+                weight: document.getElementById('m-weight').value,
+                height: document.getElementById('m-height').value,
+                goal: document.getElementById('m-goal').value,
+                injuries: document.getElementById('m-injuries').value,
+                diseases: document.getElementById('m-diseases').value,
+                meds: document.getElementById('m-meds').value,
+                smoker: document.getElementById('m-smoker').value,
+                alcohol: document.getElementById('m-alcohol').value,
+                obs: document.getElementById('m-obs').value,
+                parq: parqData
+            };
+
+            if (editingStudentId) {
+                const idx = data.students.findIndex(s => s.id === editingStudentId);
+                if(idx > -1) {
+                    // Manter workouts e sessions
+                    data.students[idx] = { ...data.students[idx], ...studentData };
+                }
+            } else {
+                data.students.push({
+                    id: Date.now().toString(),
+                    ...studentData,
+                    workouts: [],
+                    sessions: []
+                });
+                data.activeId = data.students[data.students.length-1].id;
+            }
+            
+            save();
+            document.getElementById('modal-new-student').style.display = 'none';
+            renderStudents();
+            if(!editingStudentId) nav('workouts', document.querySelectorAll('.nav-item')[1]);
+        }
+
+        function deleteStudent(id) {
+            if(confirm("Tem certeza que deseja excluir este aluno? Todos os dados serão perdidos.")) {
+                data.students = data.students.filter(s => s.id !== id);
+                if(data.activeId === id) {
+                    data.activeId = null;
+                    document.getElementById('header-student').innerText = "Aluno: Selecionar";
+                }
+                save();
+                renderStudents();
+            }
+        }
+
+        function renderStudents() {
+    const div = document.getElementById('students-list-container');
+    
+    // Se não houver alunos, exibe mensagem padrão
+    if(!data.students.length) return div.innerHTML = '<p style="text-align:center;color:#777;">Nenhum aluno cadastrado.</p>';
+    
+    div.innerHTML = data.students.map(s => {
+        // --- Lógica para calcular a Idade e formatar Data ---
+        let birthDisplay = '';
+        if(s.dob) {
+            const today = new Date();
+            const birthDate = new Date(s.dob);
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const m = today.getMonth() - birthDate.getMonth();
+            
+            // Ajusta a idade se ainda não fez aniversário no ano atual
+            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            
+            // Formata a data para DD/MM/AAAA
+            const dobParts = s.dob.split('-');
+            const dobFormatted = `${dobParts[2]}/${dobParts[1]}/${dobParts[0]}`;
+            
+            birthDisplay = `Nasc: ${dobFormatted} | ${age} anos`;
+        }
+        // ----------------------------------------------------
+
+        return `
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <strong style="font-size:1.1rem;">${s.name}</strong>
+                        
+                        <div style="font-size:0.85rem; color:#666; margin-top:5px; line-height:1.4;">
+                            ${birthDisplay ? `<div>${birthDisplay}</div>` : ''}
+                            ${s.goal ? `<div>Objetivo: ${s.goal}</div>` : ''}
+                            ${s.obs ? `<div>Obs: ${s.obs}</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn-secondary" style="width:auto; padding:8px; border-radius:50%; margin:0;" onclick="showStudentDetails('${s.id}')">
+                            <i class="ph ph-pencil-simple"></i>
+                        </button>
+                        <button class="btn-danger" style="width:auto; padding:8px; border-radius:50%; margin:0;" onclick="deleteStudent('${s.id}')">
+                            <i class="ph ph-trash"></i>
+                        </button>
+                        <button class="btn-primary" style="width:auto; padding:8px 15px; border-radius:20px; font-size:0.8rem; margin:0;" onclick="selStudent('${s.id}')">Abrir</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" style="margin-top:15px; margin-bottom:0; font-size:0.9rem;" onclick="showStudentDetails('${s.id}')">
+                    <i class="ph ph-file-text"></i> Ver Informações Totais
+                </button>
+            </div>
+        `}).join('');
+        
+    // Atualiza o texto do cabeçalho caso um aluno esteja selecionado
+    const s = getS();
+    document.getElementById('header-student').innerText = s ? `Aluno: ${s.name}` : "Selecionar Aluno";
+}
+        function selStudent(id) { data.activeId = id; save(); renderStudents(); nav('workouts', document.querySelectorAll('.nav-item')[1]); }
+
+        // --- ROTINAS (RESTAURADA COMPLETA) ---
+        let tempWorkout = [];
+        let editingWorkoutIdx = null;
+        
+        function renderSourceList(filter="") {
+            const div = document.getElementById('exercise-source-list');
+            const f = EXERCISE_DB.filter(e => e.nome.toLowerCase().includes(filter.toLowerCase()));
+            div.innerHTML = f.map(e => `<div class="source-item" onclick="addTempEx('${e.nome}')"><span>${e.nome}</span> <i class="ph ph-plus-circle"></i></div>`).join('');
+        }
+        document.getElementById('ex-filter-input').addEventListener('input', (e)=>renderSourceList(e.target.value));
+        
+        function addTempEx(nome) { tempWorkout.push({nome, sets:3, reps:10, load:0}); renderTempW(); }
+        
+        function renderTempW() {
+            document.getElementById('temp-workout-list').innerHTML = tempWorkout.map((ex,i) => `
+                <div class="editor-item">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><strong>${ex.nome}</strong> <span onclick="tempWorkout.splice(${i},1);renderTempW()" style="color:red;cursor:pointer;">&times;</span></div>
+                    <div class="editor-header">
+                        <span>Séries</span><span>Reps</span><span>Carga</span>
+                    </div>
+                    <div class="editor-inputs">
+                        <input type="number" class="input-mini" value="${ex.sets}" onchange="tempWorkout[${i}].sets=Number(this.value)">
+                        <input type="number" class="input-mini" value="${ex.reps}" onchange="tempWorkout[${i}].reps=Number(this.value)">
+                        <input type="number" class="input-mini" value="${ex.load}" onchange="tempWorkout[${i}].load=Number(this.value)">
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function saveWorkout() {
+            const s = getS(); const n = document.getElementById('w-name').value;
+            if(!s || !n || !tempWorkout.length) return alert("Preencha a rotina");
+            if(editingWorkoutIdx !== null) s.workouts[editingWorkoutIdx] = { id:s.workouts[editingWorkoutIdx].id, name:n, exercises:[...tempWorkout] };
+            else s.workouts.push({ id:Date.now().toString(), name:n, exercises:[...tempWorkout] });
+            save(); cancelEditWorkout(); renderWorkouts();
+        }
+        
+        function cancelEditWorkout() { editingWorkoutIdx=null; tempWorkout=[]; document.getElementById('w-name').value=''; document.getElementById('btn-save-workout').innerText="Salvar Rotina"; document.getElementById('btn-cancel-edit').style.display="none"; renderTempW(); }
+        
+        function editWorkout(idx) { const s=getS(); const w=s.workouts[idx]; document.getElementById('w-name').value=w.name; tempWorkout=JSON.parse(JSON.stringify(w.exercises)); editingWorkoutIdx=idx; document.getElementById('btn-save-workout').innerText="Atualizar"; document.getElementById('btn-cancel-edit').style.display="inline-flex"; renderTempW(); }
+        
+        function renderWorkouts() { const s=getS(); document.getElementById('workouts-list-container').innerHTML = s ? s.workouts.map((w,i) => `<div class="card"><strong>${w.name}</strong> <i class="ph ph-pencil-simple" onclick="editWorkout(${i})"></i></div>`).join('') : ''; }
+
+        // --- SESSÃO (RESTAURADA COMPLETA) ---
+        let activeSession = null;
+        function initSession() {
+            const s = getS();
+            const today = new Date();
+            const localIso = new Date(today.getTime() - (today.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+            document.getElementById('session-date').value = localIso;
+            document.getElementById('card-start-session').style.display='block';
+            document.getElementById('execution-area').style.display='none';
+            const sel = document.getElementById('session-workout-select');
+            sel.innerHTML = s ? s.workouts.map((w,i)=>`<option value="${i}">${w.name}</option>`).join('') : '';
+            hideStopwatch();
+        }
+
+        function startSession() {
+            const s = getS(); const idx = document.getElementById('session-workout-select').value;
+            if(idx==="") return;
+            const w = s.workouts[idx];
+            activeSession = { name: w.name, date: document.getElementById('session-date').value, ex: w.exercises.map(e=>({...e})) };
+            
+            document.getElementById('card-start-session').style.display='none';
+            document.getElementById('execution-area').style.display='block';
+            document.getElementById('exec-title').innerText = w.name;
+            
+            document.getElementById('execution-exercises').innerHTML = activeSession.ex.map((ex, i) => `
+                <div class="card" style="border-left:4px solid var(--primary);">
+                    <strong>${ex.nome}</strong>
+                    <table class="session-table">
+                        <tr><th>Série</th><th>Reps</th><th>Kg</th></tr>
+                        ${Array.from({length:ex.sets}).map((_,si) => `
+                            <tr>
+                                <td>${si+1}</td>
+                                <td><input type="number" class="input-cell rep-inp" data-ex="${i}" value="${ex.reps}"></td>
+                                <td><input type="number" class="input-cell load-inp" data-ex="${i}" value="${ex.load}"></td>
+                            </tr>
+                        `).join('')}
+                    </table>
+                    <div style="margin-top:10px; border-top:1px solid #eee; padding-top:10px;">
+                        <label style="font-size:0.85rem; color:#666;">PSE deste exercício (Opcional):</label>
+                        <select class="input-oval exercise-rpe" data-ex="${i}" style="margin-bottom:0; padding:10px;">
+                            <option value="">- Selecionar -</option>
+                            <option value="0">0 - Repouso</option>
+                            <option value="1">1 - Muito Leve</option>
+                            <option value="2">2 - Leve</option>
+                            <option value="3">3 - Moderado</option>
+                            <option value="4">4 - Meio Difícil</option>
+                            <option value="5">5 - Difícil</option>
+                            <option value="6">6 - Difícil+</option>
+                            <option value="7">7 - Muito Difícil</option>
+                            <option value="8">8 - Intenso</option>
+                            <option value="9">9 - Exaustão</option>
+                            <option value="10">10 - Falha Total</option>
+                        </select>
+                    </div>
+                </div>
+            `).join('');
+
+            showStopwatch();
+        }
+
+        function cancelSession() { if(confirm("Cancelar treino?")) { hideStopwatch(); nav('sessions', document.querySelectorAll('.nav-item')[2]); } }
+        function openRPEModal() { document.getElementById('modal-rpe').style.display = 'flex'; }
+        function finishSessionWithRPE(rpeValue) { document.getElementById('modal-rpe').style.display = 'none'; saveSessionFinal(rpeValue); }
+
+        function saveSessionFinal(rpe) {
+            const s = getS();
+            let totalL = 0;
+            const details = [];
+
+            activeSession.ex.forEach((ex, i) => {
+                const rInp = document.querySelectorAll(`.rep-inp[data-ex="${i}"]`);
+                const lInp = document.querySelectorAll(`.load-inp[data-ex="${i}"]`);
+                const rpeEl = document.querySelector(`.exercise-rpe[data-ex="${i}"]`);
+                const exRpe = rpeEl.value ? Number(rpeEl.value) : null;
+
+                const setsData = [];
+                let exL = 0;
+                rInp.forEach((r, idx) => {
+                    const rv = Number(r.value); const lv = Number(lInp[idx].value);
+                    if(rv > 0) { setsData.push({ serie: idx+1, reps: rv, load: lv }); exL += (rv*lv); }
+                });
+                
+                if(setsData.length) {
+                    totalL += exL;
+                    details.push({ name: ex.nome, volLoad: exL, sets: setsData, rpe: exRpe });
+                }
+            });
+
+            s.sessions.push({
+                id: Date.now().toString(),
+                workoutName: activeSession.name,
+                date: activeSession.date,
+                totalLoad: totalL,
+                rpe: rpe,
+                details: details
+            });
+            
+            save(); hideStopwatch();
+            alert("Treino salvo!"); nav('history', document.querySelectorAll('.nav-item')[3]);
+        }
+
+        // History
+        function switchTab(t, b) {
+            document.querySelectorAll('.h-tab').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+            if (t === 'sessions') {
+                document.getElementById('hist-view-sessions').style.display = 'block'; document.getElementById('hist-view-total').style.display = 'none';
+                currentHistoryFilter = 'Todos'; renderHistory();
+            } else {
+                document.getElementById('hist-view-sessions').style.display = 'none'; document.getElementById('hist-view-total').style.display = 'block';
+            }
+        }
+        function getRPEColor(val) {
+            if(val===null || val===undefined) return '#eee;color:#999;border-color:#ccc;';
+            if(val <= 2) return '#d1fae5; color:#065f46; border-color:#a7f3d0;';
+            if(val <= 5) return '#fef3c7; color:#92400e; border-color:#fde68a;';
+            if(val <= 8) return '#fee2e2; color:#991b1b; border-color:#fecaca;';
+            return '#7f1d1d; color:white; border-color:#7f1d1d;';
+        }
+        function renderHistory() {
+            const s = getS();
+            const div = document.getElementById('history-list');
+            const filterContainer = document.getElementById('history-filter-container');
+            
+            if (!s || s.sessions.length === 0) {
+                filterContainer.style.display = 'none'; div.innerHTML = "<p style='text-align:center; padding:20px; color:#666;'>Nenhuma sessão registrada.</p>"; return;
+            }
+
+            const workoutNames = [...new Set(s.sessions.map(sess => sess.workoutName))];
+            if (workoutNames.length > 0) {
+                filterContainer.style.display = 'flex';
+                filterContainer.innerHTML = ['Todos', ...workoutNames].map(opt => `
+                    <div class="chip ${opt === currentHistoryFilter ? 'active' : ''}" onclick="currentHistoryFilter='${opt}'; renderHistory();">${opt}</div>
+                `).join('');
+            }
+
+            let list = s.sessions;
+            if (currentHistoryFilter !== 'Todos') list = list.filter(sess => sess.workoutName === currentHistoryFilter);
+            list = [...list].sort((a,b)=>new Date(b.date)-new Date(a.date));
+            
+            div.className = 'fade-in-list';
+            div.innerHTML = list.map((sess) => {
+                const rpeBadge = sess.rpe !== undefined ? `<span class="pse-badge" style="background:${getRPEColor(sess.rpe).split(';')[0]}; color:${getRPEColor(sess.rpe).split(';')[1].split(':')[1]}">PSE: ${sess.rpe}</span>` : '';
+                return `
+                <div class="card timeline-item" onclick="openDetail('${sess.id}')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-weight:bold; color:var(--primary);">${sess.workoutName}</div>
+                        ${rpeBadge}
+                    </div>
+                    <div style="font-size:0.8rem; color:#555;">${new Date(sess.date + 'T00:00:00').toLocaleDateString()}</div>
+                    <div style="margin-top:5px; font-size:0.9rem;">Load: <strong>${sess.totalLoad.toLocaleString()} kg</strong> <span style="float:right; color:var(--primary);">Ver Detalhes &rarr;</span></div>
+                </div>
+            `}).join('');
+            setTimeout(() => div.classList.remove('fade-in-list'), 300);
+        }
+
+        window.openDetail = (sid) => {
+            const s = getS();
+            const sess = s.sessions.find(x => x.id === sid);
+            if (!sess) return;
+
+            document.getElementById('det-title').innerText = sess.workoutName;
+            document.getElementById('det-date').innerText = new Date(sess.date + 'T00:00:00').toLocaleDateString();
+            document.getElementById('det-vol-load').innerText = sess.totalLoad.toLocaleString() + " kg";
+            
+            const badgeSpan = document.getElementById('det-rpe-badge');
+            if(sess.rpe !== undefined) {
+                const style = getRPEColor(sess.rpe);
+                badgeSpan.innerHTML = `PSE: ${sess.rpe}`;
+                badgeSpan.className = 'pse-badge';
+                badgeSpan.setAttribute('style', `background:${style.split(';')[0].split(':')[1]}; color:${style.split(';')[1].split(':')[1]}; font-size:1rem; padding:5px 10px;`);
+            } else badgeSpan.innerHTML = '';
+
+            const musc = {};
+            sess.details.forEach(d => {
+                const db = EXERCISE_DB.find(e => e.nome === d.name);
+                if(db) Object.keys(db).forEach(k => { if(k!=='nome'&&typeof db[k]==='number') musc[k] = (musc[k]||0) + (d.sets?d.sets.length:0); });
+            });
+            document.getElementById('det-muscles').innerHTML = Object.entries(musc).sort((a,b)=>b[1]-a[1])
+                .map(([m,v]) => `<span class="detail-badge" style="background:var(--primary); color:white; font-size:0.75rem; padding:4px 10px; border-radius:10px; margin:2px;">${m.replace('_',' ')}: ${v}</span>`).join('');
+
+            document.getElementById('det-exercises-list').innerHTML = sess.details.map(d => {
+                const exRpeBadge = d.rpe !== undefined && d.rpe !== null 
+                    ? `<span class="ex-rpe-badge" style="background:${getRPEColor(d.rpe).split(';')[0].split(':')[1]}; color:${getRPEColor(d.rpe).split(';')[1].split(':')[1]}">PSE: ${d.rpe}</span>` 
+                    : '';
+                
+                return `
+                <div style="margin-bottom:15px; border:1px solid #e0e0e0; padding:12px; border-radius:12px; background:#fff;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <strong>${d.name}</strong>
+                        ${exRpeBadge}
+                    </div>
+                    <table class="detail-table" style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                        <tr style="background:#f3f4f6;"><th>Série</th><th>Reps</th><th>Carga</th></tr>
+                        ${d.sets.map(r => `<tr style="border-bottom:1px solid #eee;"><td>${r.serie}</td><td>${r.reps}</td><td>${r.load}</td></tr>`).join('')}
+                    </table>
+                </div>
+            `}).join('');
+            document.getElementById('modal-session-detail').style.display='flex';
+        }
+
+        // --- CHARTS & REPORT ---
+        let reportCharts = [];
+
+        function generateReport() {
+            const s = getS();
+            const startStr = document.getElementById('rep-start').value;
+            const endStr = document.getElementById('rep-end').value;
+
+            if(!s || !startStr || !endStr) return alert("Selecione um período.");
+
+            reportCharts.forEach(c => c.destroy());
+            reportCharts = [];
+
+            const startDate = new Date(startStr + 'T00:00:00');
+            const endDate = new Date(endStr + 'T00:00:00');
+
+            let filteredSessions = s.sessions.filter(sess => {
+                const d = new Date(sess.date + 'T00:00:00');
+                return d >= startDate && d <= endDate;
+            }).sort((a,b) => new Date(a.date) - new Date(b.date));
+
+            const filterContainer = document.getElementById('report-filter-container');
+            const workoutNames = [...new Set(filteredSessions.map(sess => sess.workoutName))];
+            
+            if (workoutNames.length > 0) {
+                filterContainer.style.display = 'flex';
+                filterContainer.innerHTML = ['Todos', ...workoutNames].map(opt => `
+                    <div class="chip ${opt === currentReportFilter ? 'active' : ''}" onclick="currentReportFilter='${opt}'; generateReport();">${opt}</div>
+                `).join('');
+            }
+            
+            if(currentReportFilter !== 'Todos') {
+                filteredSessions = filteredSessions.filter(x => x.workoutName === currentReportFilter);
+            }
+
+            const resultsDiv = document.getElementById('report-results');
+            
+            // --- GLOSSÁRIO TÉCNICO (Texto Ajustado) ---
+            resultsDiv.innerHTML = `
+                <div class="glossary-box">
+                    <div class="glossary-title"><i class="ph ph-info"></i> Entenda os Dados</div>
+                    <div class="glossary-item"><strong>Volume Load:</strong> Representa a tonelagem total levantada (Séries × Repetições × Carga). Se este número sobe, sua capacidade de trabalho aumentou.</div>
+                    <div class="glossary-item"><strong>PSE (0-10):</strong> Percepção Subjetiva de Esforço. Indica a intensidade sentida.</div>
+                </div>
+            `;
+
+            if(!filteredSessions.length) {
+                resultsDiv.innerHTML += "<p style='text-align:center;color:#666;'>Nenhum dado neste período.</p>";
+                return;
+            }
+
+            // PEGAR A COR ATUAL DO TEMA PARA OS GRÁFICOS
+            const rootStyles = getComputedStyle(document.documentElement);
+            const primaryColor = rootStyles.getPropertyValue('--primary').trim();
+
+            const uniqueExercises = new Set();
+            filteredSessions.forEach(sess => sess.details.forEach(d => uniqueExercises.add(d.name)));
+            const exercisesList = Array.from(uniqueExercises).sort();
+            let analysisData = [];
+
+            exercisesList.forEach((exName, idx) => {
+                const dataPoints = [];
+                filteredSessions.forEach(sess => {
+                    const det = sess.details.find(d => d.name === exName);
+                    if(det) {
+                        dataPoints.push({
+                            date: new Date(sess.date + 'T00:00:00').toLocaleDateString(),
+                            load: det.volLoad,
+                            rpe: (det.rpe !== undefined && det.rpe !== null) ? det.rpe : null
+                        });
+                    }
+                });
+
+                if(dataPoints.length === 0) return;
+
+                const firstLoad = dataPoints[0].load;
+                const lastLoad = dataPoints[dataPoints.length-1].load;
+                const delta = lastLoad - firstLoad;
+                let percent = 0;
+                if(firstLoad > 0) percent = ((delta / firstLoad) * 100);
+
+                analysisData.push({ name: exName, growth: percent, abs: delta });
+
+                let trendHtml = '';
+                if(percent > 1) trendHtml = `<span class="trend-up"><i class="ph ph-trend-up"></i> +${percent.toFixed(1)}%</span>`;
+                else if(percent < -1) trendHtml = `<span class="trend-down"><i class="ph ph-trend-down"></i> ${percent.toFixed(1)}%</span>`;
+                else trendHtml = `<span class="trend-neutral"><i class="ph ph-minus"></i> ${percent.toFixed(1)}%</span>`;
+
+                const sign = delta > 0 ? '+' : '';
+
+                const div = document.createElement('div');
+                div.className = 'chart-block';
+                div.innerHTML = `
+                    <h3>${exName}</h3>
+                    <div class="stats-bar">
+                        <div class="stat-group">
+                            <span class="stat-label">Vol. Load Inicial</span>
+                            <span class="stat-value">${firstLoad.toLocaleString()} kg</span>
+                        </div>
+                        <div class="stat-group">
+                            <span class="stat-label">Vol. Load Final</span>
+                            <span class="stat-value">${lastLoad.toLocaleString()} kg</span>
+                        </div>
+                         <div class="stat-group">
+                            <span class="stat-label">Evolução</span>
+                            <span class="stat-trend">${sign}${delta.toLocaleString()} kg</span>
+                        </div>
+                        <div class="stat-group">
+                            <span class="stat-label">Variação</span>
+                            <div class="stat-trend">${trendHtml}</div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <canvas id="cv-vol-${idx}"></canvas>
+                    </div>
+                    <div>
+                        <canvas id="cv-rpe-${idx}"></canvas>
+                    </div>
+                `;
+                resultsDiv.appendChild(div);
+
+                const labels = dataPoints.map(d => d.date);
+                const volData = dataPoints.map(d => d.load);
+                const rpeData = dataPoints.map(d => d.rpe);
+
+                const commonOpts = {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { ticks: { font: { size: 10 } } } },
+                    elements: { line: { tension: 0.3 } }
+                };
+
+                const ctxVol = document.getElementById(`cv-vol-${idx}`).getContext('2d');
+                const chartVol = new Chart(ctxVol, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Volume Load (kg)',
+                            data: volData,
+                            borderColor: primaryColor, // USA A COR DO TEMA
+                            backgroundColor: primaryColor + '20', // USA A COR COM TRANSPARENCIA (HEX + 20)
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            fill: true
+                        }]
+                    },
+                    options: { ...commonOpts, plugins: { title: { display: true, text: 'Volume Load (kg)' }, legend: { display: false } } }
+                });
+                reportCharts.push(chartVol);
+
+                const ctxRpe = document.getElementById(`cv-rpe-${idx}`).getContext('2d');
+                const chartRpe = new Chart(ctxRpe, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'PSE (0-10)',
+                            data: rpeData,
+                            borderColor: primaryColor, // ALTERADO: Usa cor do tema
+                            backgroundColor: primaryColor + '20', // ALTERADO: Usa cor do tema
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            fill: true,
+                            spanGaps: true
+                        }]
+                    },
+                    options: {
+                        ...commonOpts,
+                        scales: { y: { min: 0, max: 10 } },
+                        plugins: { title: { display: true, text: 'Percepção de Esforço (PSE)' }, legend: { display: false } }
+                    }
+                });
+                reportCharts.push(chartRpe);
+            });
+
+            if(analysisData.length > 0) {
+                analysisData.sort((a,b) => b.growth - a.growth);
+                const bestEx = analysisData[0];
+                const avgGrowth = analysisData.reduce((acc, curr) => acc + curr.growth, 0) / analysisData.length;
+                
+                let iaText = `Com base nos dados coletados no período de ${new Date(startStr).toLocaleDateString()} a ${new Date(endStr).toLocaleDateString()}, `;
+                
+                if(avgGrowth > 8) {
+                    iaText += `observamos uma <strong>excelente fase de adaptação e ganho de força</strong>. O aumento consistente do Volume Load indica que os músculos alvo estão respondendo bem aos estímulos progressivos. `;
+                } else if(avgGrowth >= 0) {
+                    iaText += `observamos uma <strong>fase sólida de consolidação</strong>. A manutenção das cargas é fundamental para o fortalecimento de tendões e ligamentos antes de um novo ciclo de choque. `;
+                } else {
+                    iaText += `notamos uma redução estratégica no volume load total. Isso é comum em fases de <em>Deload</em> (recuperação) ou durante ajustes técnicos. `;
+                }
+
+                if(bestEx.growth > 5) {
+                    iaText += `<br><br>O destaque do período foi o <span class="highlight-text">${bestEx.name}</span>, apresentando uma evolução expressiva de <strong>${bestEx.growth.toFixed(1)}%</strong>.`;
+                }
+
+                iaText += `<br><br>Para o próximo ciclo, continuaremos monitorando a relação entre Carga e PSE para evitar platôs de desempenho. Bom trabalho!`;
+
+                const aiDiv = document.createElement('div');
+                aiDiv.className = 'analysis-card';
+                aiDiv.innerHTML = `
+                    <div class="analysis-header">
+                        <i class="ph ph-magic-wand" style="font-size:1.5rem;"></i>
+                        <span class="analysis-title">Parecer Técnico</span>
+                    </div>
+                    <div class="analysis-text">${iaText}</div>
+                `;
+                resultsDiv.appendChild(aiDiv);
+            }
+        }
+
+        function exportReportPDF() {
+            const element = document.getElementById('hist-view-total');
+            const controls = document.getElementById('report-controls');
+            const header = document.getElementById('pdf-header-container');
+            const s = getS();
+
+            document.getElementById('pdf-prof-name').innerText = profName;
+            document.getElementById('pdf-prof-cref').innerText = `CREF: ${profCref}`;
+            document.getElementById('pdf-student-name').innerText = s.name;
+            const d1 = document.getElementById('rep-start').value.split('-').reverse().join('/');
+            const d2 = document.getElementById('rep-end').value.split('-').reverse().join('/');
+            document.getElementById('pdf-date-range').innerText = `${d1} até ${d2}`;
+
+            controls.style.display = 'none';
+            header.style.display = 'block';
+            
+            element.style.backgroundColor = "white";
+
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: `Relatorio_${s.name.replace(/\s+/g,'_')}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                controls.style.display = 'block';
+                header.style.display = 'none';
+            });
+        }
+
+        renderStudents();
+    </script>
+</body>
+</html>
